@@ -156,6 +156,9 @@ function chunkToDataArray<T = Data>(chunkString: string): T[] {
       }
       const dataString = dataLine.slice("data: ".length);
       const data = JSON.parse(dataString);
+      if (data.error) {
+        throw new HttpError(502, `Upstream error: ${data.error.message ?? JSON.stringify(data.error)}`);
+      }
       dataArray.push(data);
     }
   }
