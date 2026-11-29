@@ -401,7 +401,11 @@ async function streamChatCompletion(onChunk: (content: string) => void, authKey:
   if (!streaming) {
     const result = await response.text()
     const data = JSON.parse(result)
-    const completion = data.choices[0].message.content
+    const message = data.choices?.[0]?.message
+    const completion = message?.content ?? message?.refusal
+    if (typeof completion !== "string") {
+      throw new HttpError(502, "Upstream error: no completion in response");
+    }
     onChunk(completion);
     console.log("completion", completion);
     return
