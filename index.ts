@@ -218,17 +218,13 @@ class DoubleNewlineReader {
       }
       const { done, value } = await this.reader.read();
       if (done) {
-        if (this.buffer.length) {
-          const remaining = this.buffer;
-          this.buffer = '';
-          return { done: true, value: remaining };  // Return what's left if the stream is done
-        }
-        break;
+        const remaining = (this.buffer + this.decoder.decode()).replace(/\r\n/g, "\n");
+        this.buffer = '';
+        return { done: remaining.length === 0, value: remaining };
       }
       const dataString = this.decoder.decode(value, { stream: true });
       this.buffer = (this.buffer + dataString).replace(/\r\n/g, "\n");
     }
-    return { done: true, value: this.buffer };
   }
 }
 
