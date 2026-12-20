@@ -105,7 +105,10 @@ type Message = z.infer<typeof MessageSchema>;
 const MessagesSchema = z.preprocess(
   (messages) =>
     Array.isArray(messages)
-      ? messages.filter((m) => (m?.party === "human" || m?.party === "bot") && typeof m?.text === "string")
+      ? messages.filter((m) =>
+          (m?.party === "human" || m?.party === "bot") &&
+          typeof m?.text === "string" &&
+          !(m.party === "bot" && m.text.trim() === ""))
       : messages,
   z.array(MessageSchema)
 );
