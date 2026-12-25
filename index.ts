@@ -430,7 +430,7 @@ async function streamChatCompletion(onChunk: (content: string) => void, authKey:
         const lastChoice = choices[choices.length - 1];
         const { delta } = lastChoice;
         const content = delta.content ?? "";
-        onChunk(content);
+        if (content) onChunk(content);
         completion += content;
       }
     }
@@ -494,7 +494,7 @@ async function streamInstructCompletion(onChunk: (content: string) => void, mess
       for (let i = 0; i < dataArray.length; i++) {
         const data = dataArray[i];
         const token = data.choices[0].text;
-        onChunk(token);
+        if (token) onChunk(token);
         completion += token;
       }
     }
