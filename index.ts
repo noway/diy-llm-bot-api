@@ -465,7 +465,7 @@ async function streamInstructCompletion(onChunk: (content: string) => void, mess
       temperature,
       max_tokens: MAX_TOKENS - promptTokens - TOKENS_SAFETY_MARGIN,
       stream: true,
-      stop: "END_OF_STREAM",
+      stop: ["END_OF_STREAM", "\nHuman:"],
     }),
     signal,
   };
