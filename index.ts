@@ -42,6 +42,8 @@ if (missingSecrets.length > 0) {
 
 const MAX_TOKENS = 4097;
 const TOKENS_SAFETY_MARGIN = 25;
+// Room kept for the reply when older messages can be dropped to make it.
+const MIN_COMPLETION_TOKENS = 500;
 const tokenizer = new GPT3Tokenizer.default({ type: "gpt3" });
 
 const origins = [
@@ -443,10 +445,31 @@ async function streamChatCompletion(onChunk: (content: string) => void, authKey:
 async function streamInstructCompletion(onChunk: (content: string) => void, messages: Message[], model: Model, modelConfig: ModelConfig, signal: AbortSignal) {
   const { bearerToken, apiUrl } = modelConfig;
 
-  const prompt = generatePrompt(messages);
-  const encoded: { bpe: number[]; text: string[] } =
-    tokenizer.encode(prompt);
-  const promptTokens = encoded.bpe.length;
+  const countTokens = (text: string) => tokenizer.encode(text).bpe.length;
+  let prompt = generatePrompt(messages);
+  let promptTokens = countTokens(prompt);
+
+  // Forget the oldest messages when a long conversation leaves too little room
+  // for the reply, as long as a human message remains to answer. Each message
+  // is counted once to choose how many to drop, so the full prompt is only
+  // encoded again per drop when that estimate falls short.
+  const budget = MAX_TOKENS - TOKENS_SAFETY_MARGIN - MIN_COMPLETION_TOKENS;
+  if (promptTokens > budget) {
+    const emptyPromptTokens = countTokens(generatePrompt([]));
+    const messageTokens = messages.map((m) => countTokens(generatePrompt([m])) - emptyPromptTokens);
+    let start = 0;
+    let estimate = promptTokens;
+    while (promptTokens > budget && messages.slice(start + 1).some((m) => m.party === "human")) {
+      do {
+        estimate -= messageTokens[start];
+        start++;
+      } while (messages[start].party === "bot");
+      if (estimate > budget && messages.slice(start + 1).some((m) => m.party === "human")) continue;
+      prompt = generatePrompt(messages.slice(start));
+      promptTokens = countTokens(prompt);
+      estimate = promptTokens;
+    }
+  }
 
   if (promptTokens >= MAX_TOKENS - TOKENS_SAFETY_MARGIN) {
     throw new HttpError(400, "Too many tokens.");
