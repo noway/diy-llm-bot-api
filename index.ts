@@ -243,11 +243,12 @@ class HttpError extends Error {
 
 async function upstreamHttpError(response: Response): Promise<HttpError> {
   const text = await response.text();
-  let detail = text;
+  const isHtml = response.headers.get("content-type")?.includes("text/html");
+  let detail = isHtml ? response.statusText : text;
   try {
     detail = JSON.parse(text).error?.message ?? text;
   } catch {}
-  return new HttpError(502, `Upstream error (HTTP ${response.status}): ${detail}`);
+  return new HttpError(502, `Upstream error (HTTP ${response.status})${detail ? `: ${detail}` : ""}`);
 }
 
 function timeSafeCompare(a: string, b: string) {
