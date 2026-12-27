@@ -449,10 +449,8 @@ async function streamInstructCompletion(onChunk: (content: string) => void, mess
   let prompt = generatePrompt(messages);
   let promptTokens = countTokens(prompt);
 
-  // Forget the oldest messages when a long conversation leaves too little room
-  // for the reply, as long as a human message remains to answer. Each message
-  // is counted once to choose how many to drop, so the full prompt is only
-  // encoded again per drop when that estimate falls short.
+  // Drop the oldest messages until the reply has room, keeping a human message.
+  // Per-message counts pick how many, to avoid re-encoding the prompt per drop.
   const budget = MAX_TOKENS - TOKENS_SAFETY_MARGIN - MIN_COMPLETION_TOKENS;
   if (promptTokens > budget) {
     const emptyPromptTokens = countTokens(generatePrompt([]));
