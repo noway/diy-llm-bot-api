@@ -235,8 +235,8 @@ class DoubleNewlineReader {
 
 class HttpError extends Error {
   status: number;
-  constructor(status: number, message: string) {
-    super(message);
+  constructor(status: number, message: string, options?: ErrorOptions) {
+    super(message, options);
     this.status = status;
   }
 }
@@ -296,7 +296,7 @@ async function fetchUpstreamWithRetry(apiUrl: string, options: RequestInit, sign
     } catch (error) {
       if (signal.aborted) throw error;
       lastError = error;
-      if (lastAttempt) throw error;
+      if (lastAttempt) throw new HttpError(502, "Upstream error: no response from the model provider", { cause: error });
       console.warn(`upstream fetch failed, retrying (attempt ${attempt}/${UPSTREAM_MAX_ATTEMPTS}):`, (error as Error).message);
       await abortableDelay(UPSTREAM_RETRY_BASE_DELAY_MS * 2 ** (attempt - 1), signal);
     }
